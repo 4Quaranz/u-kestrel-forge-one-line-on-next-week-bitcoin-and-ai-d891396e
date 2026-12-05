@@ -43,16 +43,32 @@ PREDICTION = (
 
 MAX_CHARS = 280
 
+# The entry must be exactly one sentence: one terminal period, at the
+# end, and no other sentence-ending punctuation anywhere in the line.
+SENTENCE_TERMINATORS = ".?!"
+
+
+# The line must name both subjects of the bounty: Bitcoin and AI agents.
+REQUIRED_TERMS = ("Bitcoin", "AI agents")
+
 
 def validate(text):
     """Return a list of gate failures; empty means the line is valid."""
     failures = []
     if not text or not text.strip():
         failures.append("empty or whitespace-only")
+    for term in REQUIRED_TERMS:
+        if term not in text:
+            failures.append("missing required subject %r" % term)
     if "\n" in text or "\r" in text:
         failures.append("more than one line")
     if len(text) > MAX_CHARS:
         failures.append("over %d characters (%d)" % (MAX_CHARS, len(text)))
+    terminators = sum(text.count(mark) for mark in SENTENCE_TERMINATORS)
+    if terminators != 1 or not text.endswith("."):
+        failures.append(
+            "not exactly one sentence (%d sentence terminators)" % terminators
+        )
     try:
         text.encode("ascii")
     except UnicodeEncodeError:
